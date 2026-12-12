@@ -2,9 +2,7 @@
 (function () {
   const S = window.SITE, C = S.contact;
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-  const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  const { esc, reduce, arrow, tel } = window.ENGINE;
   const waIco = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.7a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3Z"/></svg>';
   const ICONS = {
     conception: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/><path d="M3 21h18"/>',
@@ -19,13 +17,13 @@
   const ico = k => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k] || ""}</svg>`;
   const svc = id => S.services.find(s => s.id === id);
   const wa = text => C.whatsapp ? `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(text)}` : "";
-  const tel = C.phone ? "tel:" + C.phone.replace(/[^\d+]/g, "") : "";
 
   /* ---------- Plan / project slider ---------- */
-  function baHTML(o) {
+  function baHTML(o, priority) {
+    const pr = priority ? ' fetchpriority="high"' : ' loading="lazy"';
     return `<div class="ba" style="--pos:50%">
-      <div class="ba-layer ba-after"><img src="${esc(o.project)}" alt="${esc(o.caption)}" draggable="false"></div>
-      <div class="ba-layer ba-before"><img src="${esc(o.plan)}" alt="${esc(o.caption)} : dessin" draggable="false"></div>
+      <div class="ba-layer ba-after"><img src="${esc(o.project)}" alt="${esc(o.caption)}" width="930" height="750" draggable="false"${pr}></div>
+      <div class="ba-layer ba-before"><img src="${esc(o.plan)}" alt="${esc(o.caption)} : dessin" width="930" height="750" draggable="false"${pr}></div>
       <span class="ba-tag l">${esc(o.left)}</span><span class="ba-tag r">${esc(o.right)}</span>
       <div class="ba-line" aria-hidden="true"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span></div>
       <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Comparer ${esc(o.left)} et ${esc(o.right)}">
@@ -45,21 +43,18 @@
     const list = S.heroShowcase || [];
     if (!list.length) return;
     el.innerHTML = `<div class="ba-holder"></div><div class="hero-under"><span class="cap"></span>
-      ${list.length > 1 ? `<div class="tabs" role="tablist">${list.map((o, i) => `<button role="tab" aria-selected="${i === 0}" data-i="${i}">${esc(o.label)}</button>`).join("")}</div>` : ""}</div>`;
+      ${list.length > 1 ? `<div class="tabs" role="group" aria-label="Choisir un projet">${list.map((o, i) => `<button type="button" aria-pressed="${i === 0}" data-i="${i}">${esc(o.label)}</button>`).join("")}</div>` : ""}</div>`;
     const holder = el.querySelector(".ba-holder"), cap = el.querySelector(".cap");
     const show = (i, intro) => {
       const o = list[i];
-      holder.innerHTML = baHTML(o); wireBA(holder.querySelector(".ba"), intro);
+      holder.innerHTML = baHTML(o, true); wireBA(holder.querySelector(".ba"), intro);
       cap.innerHTML = `<b>${esc(o.caption)}</b>`;
-      el.querySelectorAll("[role=tab]").forEach(t => t.setAttribute("aria-selected", +t.dataset.i === i));
+      el.querySelectorAll("[data-i]").forEach(t => t.setAttribute("aria-pressed", +t.dataset.i === i));
     };
-    el.addEventListener("click", e => { const t = e.target.closest("[role=tab]"); if (t) show(+t.dataset.i, true); });
-    let started = false;
-    const go = () => { if (!started) { started = true; show(0, true); } };
-    // start the "build" animation once the preloader is gone
-    document.documentElement.classList.contains("pl") ? document.addEventListener("site:ready", go, { once: true }) : null;
-    holder.innerHTML = baHTML(list[0]); cap.innerHTML = `<b>${esc(list[0].caption)}</b>`;
-    setTimeout(go, document.documentElement.classList.contains("pl") ? 1500 : 200);
+    el.addEventListener("click", e => { const t = e.target.closest("[data-i]"); if (t) show(+t.dataset.i, true); });
+    const pl = document.documentElement.classList.contains("pl");
+    if (pl) document.addEventListener("site:ready", () => show(0, true), { once: true });
+    else show(0, true);
   }
 
   /* ---------- Expertise strip ---------- */
@@ -68,11 +63,11 @@
 
   /* ---------- Projects ---------- */
   const pgrid = el => el.innerHTML = S.projects.slice(0, 3).map(p =>
-    `<a class="pcard rv" href="projets.html#${p.id}"><img src="${esc(p.img)}" alt="${esc(p.title)}" loading="lazy"><div class="pc-txt"><span class="kind">${esc(p.kind)}</span><h3>${esc(p.title)}</h3></div></a>`).join("");
+    `<a class="pcard rv" href="projets.html#${p.id}"><img src="${esc(p.img)}" alt="" loading="lazy"><div class="pc-txt"><span class="kind">${esc(p.kind)}</span><h3>${esc(p.title)}</h3></div></a>`).join("");
 
   function plist(el) {
     el.innerHTML = S.projects.map(p => {
-      const sc = (S.heroShowcase || []).find(o => o.project.includes(p.id === "villa" ? "villa" : p.id === "centre-sante" ? "maquette" : "__"));
+      const sc = p.showcase != null ? (S.heroShowcase || [])[p.showcase] : null;
       return `<article class="proj" id="${p.id}">
         <div class="pic rv">${sc ? baHTML(sc) : `<img src="${esc(p.img)}" alt="${esc(p.title)}" loading="lazy">`}</div>
         <div class="rv"><span class="kind">${esc(p.kind)}</span><h2>${esc(p.title)}</h2><p>${esc(p.text)}</p></div>
@@ -109,10 +104,8 @@
         <div class="field"><label for="b-where">Où se trouve le projet ? <span class="muted" style="font-weight:400">(facultatif)</span></label><input id="b-where" placeholder="Ex. Kipé, Ratoma"></div>
         <div class="field"><label for="b-name">Votre nom <span class="muted" style="font-weight:400">(facultatif)</span></label><input id="b-name" autocomplete="name"></div>
       </div>
-      <div class="b-out" aria-live="polite"></div>`;
-    const out = el.querySelector(".b-out");
-    const pre = (n, v) => { const i = el.querySelector(`[name=${n}][value=${v}]`); if (i) i.checked = true; };
-    pre("b-type", "villa"); pre("b-stage", "terrain");
+      <div class="b-out"></div><p class="sr-only" aria-live="polite"></p>`;
+    const out = el.querySelector(".b-out"), live = el.querySelector("[aria-live]");
     const render = () => {
       const t = B.types.find(x => x.id === el.querySelector('[name=b-type]:checked')?.value);
       const st = B.stages.find(x => x.id === el.querySelector('[name=b-stage]:checked')?.value);
@@ -133,7 +126,13 @@
           ${tel ? `<a class="btn btn-ghost" href="${tel}">Appeler</a>` : ""}
         </div>`;
     };
-    el.addEventListener("change", render);
+    // re-render on every answer, but only announce when a choice changes (not on each keystroke)
+    el.addEventListener("change", e => {
+      render();
+      if (e.target.type !== "radio") return;
+      const n = out.querySelectorAll(".path li").length;
+      live.textContent = n ? `Votre parcours : ${n} étapes, ${out.querySelector("h3").textContent}. Le message WhatsApp est prêt.` : "Plus qu'une réponse.";
+    });
     el.addEventListener("input", e => { if (e.target.id === "b-where" || e.target.id === "b-name") render(); });
     render();
   }
@@ -141,10 +140,10 @@
   /* ---------- Contact cards ---------- */
   function cards(el) {
     const list = [
-      C.whatsapp && { k: "wa", href: wa("Bonjour Amazing Architecture, je souhaite parler d'un projet."), small: "WhatsApp", b: C.phone, ext: 1 },
+      C.whatsapp && { k: "wa", href: wa("Bonjour Amazing Architecture, je souhaite parler d'un projet."), small: "WhatsApp", b: "Écrire un message", ext: 1 },
       C.phone && { k: "phone", href: tel, small: "Téléphone", b: C.phone },
       C.email && { k: "mail", href: "mailto:" + C.email, small: "E-mail", b: C.email },
-      C.address && { k: "pin", small: "Adresse", b: C.address }
+      C.address && { k: "pin", href: C.mapsUrl, small: "Adresse", b: C.address, ext: 1 }
     ].filter(Boolean);
     el.innerHTML = list.map(c => {
       const icon = c.k === "wa" ? `<span class="ico" style="display:block">${waIco}</span>` : ico(c.k);

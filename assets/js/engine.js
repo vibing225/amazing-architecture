@@ -17,21 +17,27 @@
     n.className = "nav";
     n.innerHTML = `<div class="wrap">
       <a class="brand" href="index.html">${mark()}<span>${esc(B.name)}<small>${esc(B.trade)}${B.tag ? " · " + esc(B.tag) : ""}</small></span></a>
-      <ul class="nav-links">${pages.map(p => `<li><a href="${esc(p.href)}"${cur(p)}>${esc(p.label)}</a></li>`).join("")}</ul>
+      <nav class="nav-main" aria-label="Navigation principale"><ul class="nav-links">${pages.map(p => `<li><a href="${esc(p.href)}"${cur(p)}>${esc(p.label)}</a></li>`).join("")}</ul></nav>
       ${S.cta ? `<a class="btn btn-primary nav-cta" href="${esc(S.cta.href)}">${esc(S.cta.label)}</a>` : ""}
-      <button class="burger" aria-label="Ouvrir le menu" aria-expanded="false"><span></span><span></span></button>
+      <button class="burger" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu-sheet"><span></span><span></span></button>
     </div>`;
-    document.body.prepend(n);
+    const skip = document.querySelector(".skip");
+    skip ? skip.after(n) : document.body.prepend(n);
     const sh = document.createElement("div");
-    sh.className = "sheet"; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-label", "Menu");
+    sh.className = "sheet"; sh.id = "menu-sheet"; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-label", "Menu");
     sh.innerHTML = `<div class="sheet-top"><span class="brand">${mark()}<span>${esc(B.name)}</span></span><button class="sheet-close" aria-label="Fermer le menu">×</button></div>
-      <nav>${pages.map(p => `<a href="${esc(p.href)}"${cur(p)}>${esc(p.label)}</a>`).join("")}</nav>
+      <nav aria-label="Menu">${pages.map(p => `<a href="${esc(p.href)}"${cur(p)}>${esc(p.label)}</a>`).join("")}</nav>
       <div class="sheet-foot">${S.cta ? `<a class="btn" href="${esc(S.cta.href)}">${esc(S.cta.label)} ${arrow}</a>` : ""}${tel ? `<a class="btn" href="${tel}">${phoneIco} ${esc(C.phone)}</a>` : ""}</div>`;
     document.body.appendChild(sh);
     const burger = n.querySelector(".burger");
-    const open = v => { sh.classList.toggle("open", v); document.body.classList.toggle("locked", v); burger.setAttribute("aria-expanded", v); if (v) sh.querySelector(".sheet-close").focus(); };
+    const open = v => {
+      sh.classList.toggle("open", v); document.body.classList.toggle("locked", v); burger.setAttribute("aria-expanded", v);
+      // everything except the sheet becomes inert while it is open, so Tab stays inside the menu
+      [...document.body.children].forEach(el => { if (el !== sh) el.inert = v; });
+      if (v) sh.querySelector(".sheet-close").focus();
+    };
     burger.addEventListener("click", () => open(true));
-    sh.querySelector(".sheet-close").addEventListener("click", () => open(false));
+    sh.querySelector(".sheet-close").addEventListener("click", () => { open(false); burger.focus(); });
     sh.querySelectorAll("nav a").forEach(a => a.addEventListener("click", () => open(false)));
     addEventListener("keydown", e => { if (e.key === "Escape" && sh.classList.contains("open")) { open(false); burger.focus(); } });
     const onS = () => n.classList.toggle("scrolled", scrollY > 8);
@@ -46,12 +52,11 @@
     f.innerHTML = `<div class="wrap">
       <div class="foot-grid">
         <div><p class="foot-big">${esc(S.footerLine || B.name)}</p>${S.cta ? `<a class="btn btn-primary" href="${esc(S.cta.href)}">${esc(S.cta.label)} ${arrow}</a>` : ""}</div>
-        <div><h4>Pages</h4><ul>${pages.map(p => `<li><a href="${esc(p.href)}">${esc(p.label)}</a></li>`).join("")}</ul></div>
-        <div><h4>Contact</h4><ul>
+        <div><h2 class="foot-h">Pages</h2><ul>${pages.map(p => `<li><a href="${esc(p.href)}">${esc(p.label)}</a></li>`).join("")}</ul></div>
+        <div><h2 class="foot-h">Contact</h2><ul>
           ${tel ? `<li><a href="${tel}">${esc(C.phone)}</a></li>` : ""}
           ${C.email ? `<li><a href="mailto:${esc(C.email)}">${esc(C.email)}</a></li>` : ""}
-          ${C.address ? `<li>${esc(C.address)}</li>` : ""}
-          ${C.mapsUrl ? `<li><a href="${esc(C.mapsUrl)}" target="_blank" rel="noopener">Voir sur Google Maps</a></li>` : ""}
+          ${C.address ? `<li>${C.mapsUrl ? `<a href="${esc(C.mapsUrl)}" target="_blank" rel="noopener">${esc(C.address)}</a>` : esc(C.address)}</li>` : ""}
           ${zl.length ? `<li class="muted-foot">${zl.map(esc).join(", ")}</li>` : ""}
         </ul></div>
       </div>
@@ -62,6 +67,8 @@
 
   function preloader() {
     const root = document.documentElement;
+    // opt-in: only pages whose <head> adds the "pl" class get the preloader
+    if (!root.classList.contains("pl")) { document.body.classList.add("entering"); return; }
     let seen = true;
     try { seen = !!sessionStorage.getItem("pl"); sessionStorage.setItem("pl", "1"); } catch (e) {}
     if (seen || reduce) { root.classList.remove("pl"); document.body.classList.add("entering"); return; }
@@ -120,7 +127,7 @@
       if (!/\.html($|#)/.test(href) || a.target || e.metaKey || e.ctrlKey || e.shiftKey) return;
       if (href.split("#")[0] === here && href.includes("#")) return;
       e.preventDefault(); f.classList.add("on");
-      setTimeout(() => { location.href = href; }, 260);
+      setTimeout(() => { location.href = href; }, 120);
     });
     addEventListener("pageshow", () => f.classList.remove("on"));
   }

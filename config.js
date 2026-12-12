@@ -3,7 +3,7 @@
    Empty field = element hidden. Missing image = captioned placeholder.
    ============================================================ */
 window.SITE = {
-  demo: true,
+  demo: false,
   demoLine: "Site de démonstration, proposé à Amazing Architecture SARL.",
 
   business: {
@@ -30,7 +30,7 @@ window.SITE = {
     address: "Lambanyi, Conakry, Guinée",
     timezone: "Africa/Conakry",
     facebook: "https://www.facebook.com/search/top?q=Amazing%20Architecture%20SARL",
-    mapsUrl: ""
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Lambanyi%2C%20Conakry%2C%20Guin%C3%A9e"
   },
 
   hours: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] },
@@ -69,13 +69,14 @@ window.SITE = {
     }
   ],
 
-  /* Shown on Projets + home. kind = what the image is, said honestly */
+  /* Shown on Projets + home. kind = what the image is, said honestly.
+     showcase = index in heroShowcase: on Projets, that project gets the plan/project slider. */
   projects: [
     { id: "immeuble", title: "Immeuble résidentiel", kind: "Projet à la une · rendu 3D", img: "assets/images/immeuble.jpg",
       text: "Des espaces fonctionnels au service des usagers : logements, terrasses végétalisées et façades rythmées." },
-    { id: "centre-sante", title: "Plan type, centre de santé amélioré", kind: "Équipement public · maquette d'étude", img: "assets/images/maquette.jpg",
+    { id: "centre-sante", title: "Plan type, centre de santé amélioré", kind: "Équipement public · maquette d'étude", img: "assets/images/maquette-hd.jpg", showcase: 1,
       text: "Un ensemble de pavillons reliés par des circulations couvertes, avec accès, stationnement et espaces verts pensés dès le plan masse." },
-    { id: "villa", title: "Villa contemporaine", kind: "Résidentiel · rendu 3D", img: "assets/images/villa.jpg",
+    { id: "villa", title: "Villa contemporaine", kind: "Résidentiel · rendu 3D", img: "assets/images/villa-hd.jpg", showcase: 0,
       text: "Volumes nets, grandes ouvertures et éclairage de façade : une maison pensée pour la lumière et la vie en famille." },
     { id: "sol", title: "Étude de sol et fondations", kind: "Ingénierie · sur le terrain", img: "assets/images/sondage.jpg",
       text: "Sondages, carottes de sol et semelles de fondation : comprendre le terrain avant de construire." }
@@ -140,7 +141,7 @@ window.SITE = {
       left: "Le plan", right: "La maquette", caption: "Plan type, centre de santé amélioré" }
   ],
 
-  images: { about: "assets/images/villa.jpg" },
+  images: { about: "assets/images/villa-hd.jpg" },
 
   reviews: [],   // Facebook page: not yet rated — add real reviews only
   team: []
